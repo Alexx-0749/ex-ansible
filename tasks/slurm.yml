@@ -1,0 +1,75 @@
+---
+- name: Instalar Munge y Slurm en compute-0-0
+  ansible.builtin.apt:
+    name:
+      - munge
+      - slurm-wlm
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname == "compute-0-0"
+
+- name: Instalar Munge y slurmd en nodos compute-0-1..0-3
+  ansible.builtin.apt:
+    name:
+      - munge
+      - slurmd
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname != "compute-0-0"
+
+- name: Recuperar munge.key desde compute-0-0
+  ansible.builtin.slurp:
+    src: /etc/munge/munge.key
+  register: munge_key_b64
+  run_once: true
+  delegate_to: compute-0-0
+  failed_when: false
+
+- name: Distribuir munge.key a todos los nodos si existe
+  ansible.builtin.copy:
+    content: "{{ munge_key_b64.content | b64decode }}"
+    dest: /etc/munge/munge.key
+    owner: munge
+    group: munge
+    mode: "0400"
+  when: munge_key_b64.content is defined
+  notify: Restart munge
+
+- name: Generar slurm.conf en todos los nodos
+  ansible.builtin.copy:
+    dest: /etc/slurm/slurm.conf
+    mode: "0644"
+    content: |
+      ClusterName={{ slurm_cluster_name }}
+      SlurmctldHost={{ slurm_control_host }}
+      AuthType=auth/munge
+      SelectType=select/cons_tres
+      SlurmctldPidFile=/run/slurmctld.pid
+      SlurmdPidFile=/run/slurmd.pid
+      NodeName=compute-[0-3] CPUs=1 State=UNKNOWN
+      PartitionName={{ slurm_partition_name }} Nodes=compute-[0-3] Default=YES MaxTime=INFINITE State=UP
+  notify: Restart slurm services
+
+- name: Arrancar munge en todos los nodos
+  ansible.builtin.service:
+    name: munge
+    state: started
+    enabled: true
+  failed_when: false
+
+- name: Arrancar slurmctld en compute-0-0
+  ansible.builtin.service:
+    name: slurmctld
+    state: started
+    enabled: true
+  when: inventory_hostname == "compute-0-0"
+  failed_when: false
+
+- name: Arrancar slurmd en todos los nodos
+  ansible.builtin.service:
+    name: slurmd
+    state: started
+    enabled: true
+  failed_when: false

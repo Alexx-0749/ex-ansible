@@ -1,0 +1,7 @@
+---
+- name: Instalar Environment Modules en todos los nodos
+  ansible.builtin.apt:
+    name: environment-modules
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive

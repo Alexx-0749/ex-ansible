@@ -1,0 +1,44 @@
+---
+- name: Instalar servidor NFS en compute-0-0
+  ansible.builtin.apt:
+    name: nfs-kernel-server
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname == "compute-0-0"
+
+- name: Exportar /home por NFS desde compute-0-0
+  ansible.builtin.lineinfile:
+    path: /etc/exports
+    line: "/home {{ nfs_export_net }}(rw,sync,no_subtree_check,no_root_squash)"
+    create: true
+  notify:
+    - Reload NFS exports
+    - Restart NFS server
+  when: inventory_hostname == "compute-0-0"
+
+- name: Instalar nfs-common y autofs en clientes
+  ansible.builtin.apt:
+    name:
+      - nfs-common
+      - autofs
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname != "compute-0-0"
+
+- name: Configurar /etc/auto.master para /home en clientes
+  ansible.builtin.lineinfile:
+    path: /etc/auto.master
+    line: "/home /etc/auto.home --timeout=60"
+    create: true
+  notify: Restart autofs
+  when: inventory_hostname != "compute-0-0"
+
+- name: Configurar /etc/auto.home apuntando a compute-0-0
+  ansible.builtin.lineinfile:
+    path: /etc/auto.home
+    line: "* -fstype=nfs,rw compute-0-0:/home/&"
+    create: true
+  notify: Restart autofs
+  when: inventory_hostname != "compute-0-0"

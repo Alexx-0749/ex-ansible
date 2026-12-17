@@ -1,0 +1,33 @@
+---
+- name: Instalar servidor y cliente LDAP en compute-0-0
+  ansible.builtin.apt:
+    name:
+      - slapd
+      - ldap-utils
+      - libnss-ldapd
+      - libpam-ldapd
+    state: present
+    update_cache: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname == "compute-0-0"
+
+- name: Instalar cliente LDAP en compute-0-1..0-3
+  ansible.builtin.apt:
+    name:
+      - ldap-utils
+      - libnss-ldapd
+      - libpam-ldapd
+    state: present
+    update_cache: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: inventory_hostname != "compute-0-0"
+
+- name: Asegurar slapd activo en compute-0-0
+  ansible.builtin.service:
+    name: slapd
+    state: started
+    enabled: true
+  when: inventory_hostname == "compute-0-0"
+  failed_when: false

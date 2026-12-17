@@ -1,0 +1,31 @@
+---
+- name: Reload NFS exports
+  ansible.builtin.command: exportfs -ra
+  failed_when: false
+
+- name: Restart NFS server
+  ansible.builtin.service:
+    name: nfs-kernel-server
+    state: restarted
+  failed_when: false
+
+- name: Restart autofs
+  ansible.builtin.service:
+    name: autofs
+    state: restarted
+  failed_when: false
+
+- name: Restart munge
+  ansible.builtin.service:
+    name: munge
+    state: restarted
+  failed_when: false
+
+- name: Restart slurm services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - slurmctld
+    - slurmd
+  failed_when: false

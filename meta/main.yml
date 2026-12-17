@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: cluster_hpc
+  author: tu_usuario_github
+  description: Despliegue de cluster con LDAP, NFS/autofs, Slurm y Environment Modules
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+        - jammy
+dependencies: []

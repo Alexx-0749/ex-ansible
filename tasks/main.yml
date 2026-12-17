@@ -1,0 +1,12 @@
+---
+- name: 1. Configurar LDAP en servidor y clientes
+  ansible.builtin.include_tasks: ldap.yml
+
+- name: 2. Configurar NFS en compute-0-0 y autofs en clientes
+  ansible.builtin.include_tasks: nfs_autofs.yml
+
+- name: 3. Configurar Slurm y Munge en el cluster
+  ansible.builtin.include_tasks: slurm.yml
+
+- name: 4. Instalar Environment Modules en todos los nodos
+  ansible.builtin.include_tasks: modules.yml
