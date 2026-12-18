@@ -73,3 +73,36 @@
     state: started
     enabled: true
   failed_when: false
+
+  - name: Asegurar SlurmUser en slurm.conf
+  ansible.builtin.lineinfile:
+    path: /etc/slurm/slurm.conf
+    regexp: '^SlurmUser='
+    line: 'SlurmUser=slurm'
+    insertafter: EOF
+
+- name: Asegurar StateSaveLocation en slurm.conf
+  ansible.builtin.lineinfile:
+    path: /etc/slurm/slurm.conf
+    regexp: '^StateSaveLocation='
+    line: 'StateSaveLocation=/var/spool/slurmctld'
+    insertafter: EOF
+
+- name: Corregir rango de nodos compute-0-[0-3] en slurm.conf
+  ansible.builtin.replace:
+    path: /etc/slurm/slurm.conf
+    regexp: 'compute-\[0-3\]'
+    replace: 'compute-0-[0-3]'
+
+- name: Ajustar directorios y permisos de Slurm
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: slurm
+    group: slurm
+    mode: '0755'
+    recurse: yes
+  loop:
+    - /var/spool/slurmctld
+    - /var/spool/slurmd
+    - /var/log/slurm
